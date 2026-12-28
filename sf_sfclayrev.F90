@@ -1,6 +1,7 @@
 !=================================================================================================================
  module sf_sfclayrev
  use ccpp_kind_types,only: kind_phys
+ use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
 
  implicit none
  private
@@ -953,6 +954,11 @@
  real(kind=kind_phys):: fx1,fx2,x1,x2
 
 
+ zolri=0._kind_phys
+ if(.not.ieee_is_finite(ri) .or. .not.ieee_is_finite(z) .or. &
+    .not.ieee_is_finite(z0) .or. z.le.0._kind_phys .or.      &
+    z0.le.0._kind_phys)return
+
  if(ri.lt.0.)then
     x1=-5.
     x2=0.
@@ -963,18 +969,26 @@
 
  fx1=zolri2(x1,ri,z,z0)
  fx2=zolri2(x2,ri,z,z0)
+ if(.not.ieee_is_finite(fx1) .or. .not.ieee_is_finite(fx2))return
+ if(abs(fx1).lt.abs(fx2))then
+    zolri=x1
+ else
+    zolri=x2
+ endif
  iter = 0
  do while (abs(x1 - x2) > 0.01)
  if (iter .eq. 10) return
 !check added for potential divide by zero (2019/11)
-    if(fx1.eq.fx2)return
+    if(abs(fx2-fx1).le.epsilon(fx1))return
     if(abs(fx2).lt.abs(fx1))then
        x1=x1-fx1/(fx2-fx1)*(x2-x1)
        fx1=zolri2(x1,ri,z,z0)
+       if(.not.ieee_is_finite(x1) .or. .not.ieee_is_finite(fx1))return
        zolri=x1
     else
        x2=x2-fx2/(fx2-fx1)*(x2-x1)
        fx2=zolri2(x2,ri,z,z0)
+       if(.not.ieee_is_finite(x2) .or. .not.ieee_is_finite(fx2))return
        zolri=x2
     endif
     iter = iter + 1
@@ -1062,9 +1076,13 @@
  real(kind=kind_phys),intent(in):: zolf
  integer:: nzol
  real(kind=kind_phys):: rzol
+ if(.not.ieee_is_finite(zolf) .or. zolf.lt.0._kind_phys)then
+    psim_stable=0._kind_phys
+    return
+ endif
  nzol = int(zolf*100.)
  rzol = zolf*100. - nzol
- if(nzol+1 .lt. 1000)then
+ if(nzol.ge.0 .and. nzol+1 .lt.1000)then
     psim_stable = psim_stab(nzol) + rzol*(psim_stab(nzol+1)-psim_stab(nzol))
  else
     psim_stable = psim_stable_full(zolf)
@@ -1078,9 +1096,13 @@
  real(kind=kind_phys),intent(in):: zolf
  integer:: nzol
  real(kind=kind_phys):: rzol
+ if(.not.ieee_is_finite(zolf) .or. zolf.lt.0._kind_phys)then
+    psih_stable=0._kind_phys
+    return
+ endif
  nzol = int(zolf*100.)
  rzol = zolf*100. - nzol
- if(nzol+1 .lt. 1000)then
+ if(nzol.ge.0 .and. nzol+1 .lt.1000)then
     psih_stable = psih_stab(nzol) + rzol*(psih_stab(nzol+1)-psih_stab(nzol))
  else
     psih_stable = psih_stable_full(zolf)
@@ -1094,9 +1116,13 @@
  real(kind=kind_phys),intent(in):: zolf
  integer:: nzol
  real(kind=kind_phys):: rzol
+ if(.not.ieee_is_finite(zolf) .or. zolf.gt.0._kind_phys)then
+    psim_unstable=0._kind_phys
+    return
+ endif
  nzol = int(-zolf*100.)
  rzol = -zolf*100. - nzol
- if(nzol+1 .lt. 1000)then
+ if(nzol.ge.0 .and. nzol+1 .lt.1000)then
     psim_unstable = psim_unstab(nzol) + rzol*(psim_unstab(nzol+1)-psim_unstab(nzol))
  else
     psim_unstable = psim_unstable_full(zolf)
@@ -1110,9 +1136,13 @@
  real(kind=kind_phys),intent(in):: zolf
  integer:: nzol
  real(kind=kind_phys):: rzol
+ if(.not.ieee_is_finite(zolf) .or. zolf.gt.0._kind_phys)then
+    psih_unstable=0._kind_phys
+    return
+ endif
  nzol = int(-zolf*100.)
  rzol = -zolf*100. - nzol
- if(nzol+1 .lt. 1000)then
+ if(nzol.ge.0 .and. nzol+1 .lt.1000)then
     psih_unstable = psih_unstab(nzol) + rzol*(psih_unstab(nzol+1)-psih_unstab(nzol))
  else
     psih_unstable = psih_unstable_full(zolf)
